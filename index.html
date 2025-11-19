@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Minha Coleção</title>
+
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --panel: #121212;
+      --gold: #d4af37;
+      --gold-soft: #b8932b;
+      --text: #f5f5f5;
+      --muted: #bdbdbd;
+      --danger: #ff4d4f;
+    }
+
+    /* Reset básico */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif; }
+
+    /* Barra superior */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: linear-gradient(180deg, #000 0%, var(--bg) 100%);
+      border-bottom: 1px solid rgba(212,175,55,0.15);
+      backdrop-filter: blur(6px);
+    }
+    .topbar {
+      max-width: 1100px; margin: 0 auto; padding: 16px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .brand {
+      font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
+      color: var(--gold); display: flex; align-items: center; gap: 10px;
+    }
+    .brand .mark {
+      width: 28px; height: 28px; border: 2px solid var(--gold);
+      border-radius: 50%; display: grid; place-items: center;
+      box-shadow: 0 0 12px rgba(212,175,55,0.25) inset;
+      animation: pulse 2.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(212,175,55,0.25) inset; }
+      50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(212,175,55,0.35) inset; }
+    }
+
+    /* Filtros */
+    .filters {
+      margin-left: auto; display: flex; gap: 12px; align-items: center;
+    }
+    .select, .button {
+      background: var(--panel); color: var(--text);
+      border: 1px solid rgba(212,175,55,0.35);
+      padding: 10px 12px; border-radius: 10px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .select:hover, .button:hover { border-color: var(--gold); box-shadow: 0 0 12px rgba(212,175,55,0.15); }
+    .button {
+      cursor: pointer; font-weight: 600;
+      background: linear-gradient(180deg, rgba(212,175,55,0.18), rgba(212,175,55,0.06));
+    }
+    .button.primary {
+      color: #0a0a0a; background: var(--gold); border-color: var(--gold-soft);
+      box-shadow: 0 10px 18px rgba(212,175,55,0.18);
+    }
+    .button.primary:hover { transform: translateY(-1px); }
+
+    /* Container principal */
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+
+    /* Painel do formulário */
+    .panel {
+      background: linear-gradient(180deg, #0d0d0d, #101010);
+      border: 1px solid rgba(212,175,55,0.18);
+      border-radius: 14px; padding: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.02);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .panel:hover { border-color: rgba(212,175,55,0.35); box-shadow: 0 24px 48px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.04); }
+    .panel h2 { margin: 0 0 10px; font-size: 18px; color: var(--gold); letter-spacing: 0.3px; }
+
+    .formgrid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .label { font-size: 12px; color: var(--muted); }
+    .input, .textarea {
+      background: #0f0f0f; border: 1px solid rgba(212,175,55,0.25);
+      color: var(--text); border-radius: 10px; padding: 10px 12px;
+      outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input:focus, .textarea:focus {
+      border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.15);
+    }
+    .textarea { min-height: 84px; resize: vertical; }
+    .actions { display: flex; gap: 12px; margin-top: 8px; }
+
+    /* Grade de itens */
+    .grid {
+      margin-top: 18px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px;
+    }
+    .card {
+      position: relative; overflow: hidden;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #0e0e0e 0%, #141414 100%);
+      border: 1px solid rgba(212,175,55,0.2);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+      transform: translateY(6px); opacity: 0;
+      animation: card-in 0.4s ease forwards;
+    }
+    @keyframes card-in {
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .card::after {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(120px 60px at 20% 0%, rgba(212,175,55,0.18), transparent 60%),
+                  radial-gradient(160px 80px at 80% 100%, rgba(212,175,55,0.12), transparent 60%);
+      pointer-events: none;
+    }
+    .thumb {
+      height: 160px; background: #090909; display: grid; place-items: center;
+      border-bottom: 1px solid rgba(212,175,55,0.18);
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+    .card:hover .thumb img { transform: scale(1.06); }
+    .content { padding: 12px; }
+    .title { font-weight: 700; font-size: 16px; margin: 0 0 4px; }
+    .meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .tag {
+      color: #0a0a0a; background: var(--gold);
+      border-radius: 999px; padding: 4px 10px; font-weight: 700; letter-spacing: 0.2px;
+      box-shadow: 0 6px 12px rgba(212,175,55,0.25);
+    }
+    .desc { font-size: 13px; color: #eaeaea; line-height: 1.4; min-height: 2.6em; }
+
+    .card-actions {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .icon-btn {
+      flex: 1; cursor: pointer; background: #101010; color: var(--text);
+      border: 1px solid rgba(212,175,55,0.25); border-radius: 10px; padding: 8px 10px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--gold); box-shadow: 0 6px 12px rgba(212,175,55,0.18); }
+    .icon { color: var(--gold); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 30;
+      animation: fade-in 0.2s ease forwards;
+    }
+    @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+    .modal {
+      width: min(600px, 92vw); background: #0f0f0f;
+      border: 1px solid rgba(212,175,55,0.25); border-radius: 16px; padding: 16px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+      transform: translateY(10px); animation: slide-up 0.24s ease forwards;
+    }
+    @keyframes slide-up { to { transform: translateY(0); } }
+    .modal h3 { margin: 0 0 10px; color: var(--gold); }
+    .modal .actions { justify-content: flex-end; }
+
+    /* Responsivo */
+    @media (max-width: 720px) { .formgrid { grid-template-columns: 1fr; } .filters { width: 100%; justify-content: flex-end; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark">★</div>
+        <div>Minha Coleção</div>
+      </div>
+
+      <div class="filters">
+        <select id="filterCategory" class="select" aria-label="Filtrar por categoria">
+          <option value="">Todas as categorias</option>
+        </select>
+        <button id="clearAll" class="button" title="Apagar tudo">Limpar coleção</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel" aria-label="Adicionar item">
+      <h2>Adicionar item</h2>
+      <div class="formgrid">
+        <div class="field">
+          <label class="label" for="itemName">Nome do item</label>
+          <input id="itemName" class="input" type="text" placeholder="Ex.: Moeda edição limitada" />
+        </div>
+
+        <div class="field">
+          <label class="label" for="itemCategory">Categoria</label>
+          <input id="itemCategory" class="input" type="text" list="categoryList" placeholder="Ex.: Moedas, Action figures, Vinis..." />
+          <datalist id="categoryList"></datalist>
+        </div>
+
+        <div class="field">
+          <label class="label" for="itemDesc">Descrição</label>
+          <textarea id="itemDesc" class="textarea" placeholder="Detalhes, origem, estado de conservação..."></textarea>
+        </div>
+
+        <div class="field">
+          <label class="label" for="itemImage">Foto do item</label>
+          <input id="itemImage" class="input" type="file" accept="image/*" />
+          <small style="color: var(--muted)">Prévia:</small>
+          <div class="thumb" id="preview">
+            <span style="color: var(--muted)">Nenhuma imagem selecionada</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="addItem" class="button primary">Adicionar à coleção</button>
+        <button id="resetForm" class="button">Limpar formulário</button>
+      </div>
+    </section>
+
+    <section class="grid" id="itemsGrid" aria-label="Itens da coleção"></section>
+  </main>
+
+  <!-- Modal de edição -->
+  <div class="modal-backdrop" id="editBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <h3>Editar item</h3>
+      <div class="formgrid">
+        <div class="field">
+          <label class="label" for="editName">Nome</label>
+          <input id="editName" class="input" type="text"/>
+        </div>
+        <div class="field">
+          <label class="label" for="editCategory">Categoria</label>
+          <input id="editCategory" class="input" type="text" list="categoryList"/>
+        </div>
+        <div class="field">
+          <label class="label" for="editDesc">Descrição</label>
+          <textarea id="editDesc" class="textarea"></textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="editImage">Foto</label>
+          <input id="editImage" class="input" type="file" accept="image/*"/>
+          <small style="color: var(--muted)">Prévia:</small>
+          <div class="thumb" id="editPreview"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="saveEdit" class="button primary">Salvar</button>
+        <button id="cancelEdit" class="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado
+    const state = {
+      items: JSON.parse(localStorage.getItem('collection_items') || '[]'),
+      categories: new Set(JSON.parse(localStorage.getItem('collection_categories') || '[]')),
+      editingId: null
+    };
+
+    // Elementos
+    const grid = document.getElementById('itemsGrid');
+    const addBtn = document.getElementById('addItem');
+    const resetBtn = document.getElementById('resetForm');
+    const clearBtn = document.getElementById('clearAll');
+
+    const nameInput = document.getElementById('itemName');
+    const catInput = document.getElementById('itemCategory');
+    const descInput = document.getElementById('itemDesc');
+    const imgInput = document.getElementById('itemImage');
+    const preview = document.getElementById('preview');
+
+    const filterSelect = document.getElementById('filterCategory');
+    const datalist = document.getElementById('categoryList');
+
+    const editBackdrop = document.getElementById('editBackdrop');
+    const editName = document.getElementById('editName');
+    const editCategory = document.getElementById('editCategory');
+    const editDesc = document.getElementById('editDesc');
+    const editImage = document.getElementById('editImage');
+    const editPreview = document.getElementById('editPreview');
+    const saveEdit = document.getElementById('saveEdit');
+    const cancelEdit = document.getElementById('cancelEdit');
+
+    // Utils
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const save = () => {
+      localStorage.setItem('collection_items', JSON.stringify(state.items));
+      localStorage.setItem('collection_categories', JSON.stringify(Array.from(state.categories)));
+    };
+
+    // Render categorias no filtro e datalist
+    function renderCategories() {
+      filterSelect.innerHTML = '<option value="">Todas as categorias</option>';
+      datalist.innerHTML = '';
+      Array.from(state.categories).sort().forEach(cat => {
+        const opt = document.createElement('option'); opt.value = cat; datalist.appendChild(opt);
+        const opt2 = document.createElement('option'); opt2.value = cat; opt2.textContent = cat; filterSelect.appendChild(opt2);
+      });
+    }
+
+    // Render itens
+    function renderItems() {
+      const filter = filterSelect.value;
+      const items = state.items.filter(i => !filter || i.category === filter);
+
+      grid.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'panel';
+        empty.innerHTML = '<p style="margin:0;color:var(--muted)">Nenhum item encontrado. Adicione um novo item acima.</p>';
+        grid.appendChild(empty);
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        const img = document.createElement('img');
+        img.src = item.image || '';
+        img.alt = item.name || 'Imagem do item';
+        thumb.appendChild(img);
+
+        const content = document.createElement('div');
+        content.className = 'content';
+        const title = document.createElement('h4');
+        title.className = 'title'; title.textContent = item.name;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = item.category || 'Sem categoria';
+        const date = document.createElement('span'); date.textContent = new Date(item.createdAt).toLocaleString();
+        meta.appendChild(tag); meta.appendChild(date);
+        const desc = document.createElement('p');
+        desc.className = 'desc'; desc.textContent = item.desc || '';
+
+        const actions = document.createElement('div'); actions.className = 'card-actions';
+        const edit = document.createElement('button'); edit.className = 'icon-btn'; edit.innerHTML = '<span class="icon">✎</span>Editar';
+        const del = document.createElement('button'); del.className = 'icon-btn'; del.innerHTML = '<span class="icon">🗑</span>Remover';
+
+        edit.addEventListener('click', () => openEdit(item.id));
+        del.addEventListener('click', () => removeItem(item.id));
+
+        actions.appendChild(edit); actions.appendChild(del);
+
+        content.appendChild(title); content.appendChild(meta); content.appendChild(desc); content.appendChild(actions);
+        card.appendChild(thumb); card.appendChild(content);
+        grid.appendChild(card);
+      });
+    }
+
+    // Prévia de imagem (base64)
+    function handleImagePreview(file, targetEl) {
+      targetEl.innerHTML = '';
+      if (!file) { targetEl.innerHTML = '<span style="color: var(--muted)">Nenhuma imagem selecionada</span>'; return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.alt = 'Prévia';
+        img.style.maxWidth = '100%';
+        img.style.height = '160px';
+        img.style.objectFit = 'cover';
+        targetEl.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    imgInput.addEventListener('change', () => handleImagePreview(imgInput.files[0], preview));
+    editImage.addEventListener('change', () => handleImagePreview(editImage.files[0], editPreview));
+
+    // Adicionar item
+    addBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const category = catInput.value.trim();
+      const desc = descInput.value.trim();
+
+      if (!name) { alert('Informe o nome do item.'); return; }
+      if (!category) { alert('Informe a categoria.'); return; }
+
+      const addItem = (imageDataUrl) => {
+        const item = {
+          id: uid(),
+          name, category, desc,
+          image: imageDataUrl || '',
+          createdAt: Date.now()
+        };
+        state.items.unshift(item);
+        state.categories.add(category);
+        save();
+        renderCategories();
+        renderItems();
+        resetForm();
+      };
+
+      const file = imgInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => addItem(e.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        addItem('');
+      }
+    });
+
+    // Editar item
+    function openEdit(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.editingId = id;
+      editName.value = item.name;
+      editCategory.value = item.category;
+      editDesc.value = item.desc || '';
+      editPreview.innerHTML = item.image ? `<img src="${item.image}" alt="Imagem atual" style="max-width:100%;height:160px;object-fit:cover"/>`
+                                         : '<span style="color: var(--muted)">Nenhuma imagem</span>';
+      editBackdrop.style.display = 'flex';
+      editBackdrop.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeEdit() {
+      state.editingId = null;
+      editBackdrop.style.display = 'none';
+      editBackdrop.setAttribute('aria-hidden', 'true');
+      editImage.value = '';
+    }
+
+    saveEdit.addEventListener('click', () => {
+      const id = state.editingId;
+      const idx = state.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+
+      const applyUpdate = (imageDataUrl) => {
+        const updated = { ...state.items[idx],
+          name: editName.value.trim() || state.items[idx].name,
+          category: editCategory.value.trim() || state.items[idx].category,
+          desc: editDesc.value.trim(),
+          image: imageDataUrl !== null ? imageDataUrl : state.items[idx].image
+        };
+        state.items[idx] = updated;
+        state.categories.add(updated.category);
+        save();
+        renderCategories();
+        renderItems();
+        closeEdit();
+      };
+
+      const file = editImage.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => applyUpdate(e.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        applyUpdate(null);
+      }
+    });
+    cancelEdit.addEventListener('click', closeEdit);
+    editBackdrop.addEventListener('click', (e) => { if (e.target === editBackdrop) closeEdit(); });
+
+    // Remover item
+    function removeItem(id) {
+      if (!confirm('Tem certeza que deseja remover este item?')) return;
+      state.items = state.items.filter(i => i.id !== id);
+      save();
+      renderItems();
+    }
+
+    // Limpar tudo
+    clearBtn.addEventListener('click', () => {
+      if (!confirm('Isso apagará toda a coleção. Deseja continuar?')) return;
+      state.items = [];
+      state.categories = new Set();
+      save();
+      renderCategories();
+      renderItems();
+    });
+
+    // Reset form
+    function resetForm() {
+      nameInput.value = '';
+      catInput.value = '';
+      descInput.value = '';
+      imgInput.value = '';
+      preview.innerHTML = '<span style="color: var(--muted)">Nenhuma imagem selecionada</span>';
+    }
+    resetBtn.addEventListener('click', resetForm);
+
+    // Filtro por categoria
+    filterSelect.addEventListener('change', renderItems);
+
+    // Inicialização
+    renderCategories();
+    renderItems();
+  </script>
+</body>
+</html>
